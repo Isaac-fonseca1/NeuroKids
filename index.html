@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Apresentação Sistema neurokids (Versão Final)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    :root {
+        --primary-color: #4A90E2;
+        --secondary-color: #50E3C2;
+        --background-color: #F8F9FA;
+        --sidebar-bg: #2C3E50;
+        --text-dark: #343A40;
+        --text-light: #F8F9FA;
+        --text-muted: #6C757D;
+        --border-color: #DEE2E6;
+        --card-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    body {
+        margin: 0;
+        font-family: 'Poppins', sans-serif;
+        display: flex;
+        height: 100vh;
+        background-color: var(--background-color);
+        color: var(--text-dark);
+        overflow: hidden; /* Previne scroll no body */
+    }
+
+    /* --- Sidebar --- */
+    .sidebar { width: 240px; background-color: var(--sidebar-bg); color: var(--text-light); display: flex; flex-direction: column; flex-shrink: 0; box-shadow: 2px 0 5px rgba(0,0,0,0.1); }
+    .sidebar-header { padding: 25px; text-align: center; font-size: 22px; font-weight: 600; border-bottom: 1px solid #34495E; }
+    .sidebar-nav { flex-grow: 1; margin-top: 20px; }
+    .sidebar-nav button { background: none; border: none; color: var(--text-light); display: flex; align-items: center; gap: 15px; text-align: left; padding: 18px 25px; cursor: pointer; font-size: 16px; font-family: 'Poppins', sans-serif; transition: background 0.2s, color 0.2s; width: 100%; }
+    .sidebar-nav button:hover { background-color: #34495E; }
+    .sidebar-nav button.active { background-color: var(--primary-color); font-weight: 600; }
+    .sidebar-nav i { font-size: 1.2em; width: 20px; text-align: center; } /* Garante alinhamento */
+    .sidebar-footer { padding: 20px 25px; border-top: 1px solid #34495E; font-size: 14px; }
+
+    /* --- Main Content --- */
+    .main { flex: 1; padding: 30px 40px; overflow-y: auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+    .header h1 { font-size: 28px; font-weight: 600; margin: 0; }
+    .header p { font-size: 16px; color: var(--text-muted); margin: 5px 0 0 0; }
+    .card { background-color: #FFFFFF; border-radius: 12px; padding: 25px; box-shadow: var(--card-shadow); }
+    
+    /* --- Estilos do Dashboard --- */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 25px; margin-bottom: 30px; }
+    .kpi-card { padding: 20px; display: flex; align-items: center; gap: 20px; }
+    .kpi-card .icon { font-size: 2.5em; padding: 15px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    .kpi-card .icon.icon-pacientes { color: #3b82f6; background-color: #dbeafe; }
+    .kpi-card .icon.icon-sessoes { color: #8b5cf6; background-color: #ede9fe; }
+    .kpi-card .icon.icon-pendentes { color: #f59e0b; background-color: #fef3c7; }
+    .kpi-card .icon.icon-masterizadas { color: #10b981; background-color: #d1fae5; }
+    .kpi-card .info .number { font-size: 2em; font-weight: 700; line-height: 1; }
+    .kpi-card .info .label { font-size: 0.9em; color: var(--text-muted); }
+    .agenda-container { padding: 0; }
+    .agenda-header { padding: 20px 25px; border-bottom: 1px solid var(--border-color); font-size: 18px; font-weight: 600; }
+    .agenda-list { padding: 10px 25px 25px 25px; }
+    .agenda-item { display: flex; align-items: center; gap: 20px; padding: 20px 0; border-bottom: 1px solid var(--border-color); }
+    .agenda-item:last-child { border-bottom: none; }
+    .agenda-time { font-weight: 600; font-size: 16px; width: 120px; flex-shrink: 0; }
+    .agenda-details { flex-grow: 1; }
+    .agenda-details .paciente { font-weight: 500; font-size: 16px; }
+    .agenda-details .terapeuta { font-size: 14px; color: var(--text-muted); }
+    .agenda-status { padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+    .agenda-status.finalizada { background-color: #d1fae5; color: #057a55; }
+    .agenda-status.pendente { background-color: #fef3c7; color: #b45309; }
+    .agenda-status.agendada { background-color: #dbeafe; color: #1e40af; }
+    .agenda-action button { background: none; border: 1px solid var(--border-color); padding: 8px 16px; border-radius: 8px; cursor: pointer; font-family: 'Poppins', sans-serif; font-weight: 500; transition: all 0.2s; white-space: nowrap; }
+    .agenda-action button:hover { background-color: var(--primary-color); color: white; border-color: var(--primary-color); }
+    
+    /* --- Estilos Gerais (Tabelas, Filtros, Gráficos, etc) --- */
+    .btn-primary { background-color: var(--primary-color); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: 500; font-family: 'Poppins', sans-serif; transition: background 0.2s; display: flex; align-items: center; gap: 8px; }
+    .table-container{width: 100%; overflow-x: auto;}
+    .data-table{width: 100%; border-collapse: collapse; text-align: left;}
+    .data-table th, .data-table td{padding: 15px; border-bottom: 1px solid var(--border-color);}
+    .data-table th{font-size: 14px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;}
+    .data-table tbody tr{transition: background-color 0.2s;}
+    .data-table tbody tr:hover{background-color: #f1f3f5;}
+    .pacientes-table tbody tr{cursor: pointer;}
+    .status-tag{padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;}
+    .status-tag.realizada{background-color: #D1FADF; color: #039855;}
+    .status-tag.pendente{background-color: #FEF0C7; color: #B54708;}
+    .filters-bar { display: flex; gap: 20px; background-color: #fff; padding: 20px; border-radius: 12px; margin-bottom: 30px; box-shadow: var(--card-shadow); flex-wrap: wrap; }
+    .filter-group { display: flex; flex-direction: column; }
+    .filter-group label { font-size: 12px; font-weight: 500; color: var(--text-muted); margin-bottom: 5px; }
+    .filter-group select { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-color); background-color: #fff; font-family: 'Poppins', sans-serif; font-size: 14px; min-width: 180px; }
+    .indicators-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 30px; align-items: flex-start; margin-bottom: 30px; }
+    @media (max-width: 992px) { .indicators-grid { grid-template-columns: 1fr; } }
+    .chart-container { position: relative; height: 350px; }
+    .chart-toggle { display: flex; gap: 10px; margin-bottom: 20px; }
+    .chart-toggle button { background-color: #fff; border: 1px solid var(--border-color); padding: 8px 16px; border-radius: 8px; cursor: pointer; font-family: 'Poppins', sans-serif; font-weight: 500; }
+    .chart-toggle button.active { background-color: var(--primary-color); color: white; border-color: var(--primary-color); }
+    .accordion-item { border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 15px; overflow: hidden; }
+    .accordion-header { background-color: #F8F9FA; padding: 15px 20px; cursor: pointer; font-weight: 600; }
+    .accordion-content { padding: 0 20px 20px 20px; }
+    .accordion-content p { line-height: 1.6; color: var(--text-muted); }
+    .accordion-content ul { padding-left: 20px; }
+    .paciente-header { margin-bottom: 30px; }
+    .tabs { display: flex; border-bottom: 2px solid var(--border-color); margin-bottom: 20px; }
+    .tab-btn { padding: 10px 20px; cursor: pointer; border: none; background: none; font-size: 16px; font-family: 'Poppins', sans-serif; font-weight: 500; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+    .tab-btn.active { border-bottom-color: var(--primary-color); color: var(--primary-color); }
+    .tab-content ul { list-style: none; padding: 0; }
+    .tab-content li { background: #F8F9FA; padding: 15px; border-radius: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .status { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .status.andamento { background-color: #FEF0C7; color: #B54708; }
+    .status.masterizado { background-color: #D1FADF; color: #039855; }
+    .status.iniciar { background-color: #EAECF0; color: #475467; }
+    .session-card { max-width: 800px; margin: 0 auto; }
+    .accordion-content.session { padding: 20px; } /* Evita conflito com o padding da biblioteca */
+    .bloco-registro { margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--border-color); }
+    .bloco-registro:last-child { border-bottom: none; }
+    .bloco-registro label { font-weight: 500; display: block; margin-bottom: 10px; }
+    .success-buttons { display: flex; gap: 10px; }
+    .success-buttons button { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--border-color); background: white; cursor: pointer; font-size: 16px; transition: all 0.2s; }
+    .success-buttons button:hover { background: #E9ECEF; }
+    .success-buttons button.selected { background: var(--primary-color); color: white; border-color: var(--primary-color); }
+    .bloco-resultado { margin-top: 10px; font-weight: 600; }
+    .resultado-positivo { color: #039855; }
+    .resultado-meio { color: #B54708; }
+    .resultado-negativo { color: #D92D20; } 
+    .filename { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+    .filename i { font-size: 1.5em; color: var(--primary-color); }
+    .doc-actions button { background: none; border: none; cursor: pointer; color: var(--primary-color); padding: 5px; font-size: 1.2em; }
+    .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+    .info-group { margin-bottom: 20px; }
+    .info-group h3 { font-size: 18px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 15px; }
+    .info-group p { margin: 5px 0; }
+    .responsavel-card { background: #F8F9FA; padding: 15px; border-radius: 8px; }
+    .anamnese-section h3 { font-size: 18px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 10px; }
+    .anamnese-section p { line-height: 1.7; color: var(--text-muted); }
+      @media (max-width: 768px) {
+        body {
+            flex-direction: column;
+        }
+        .sidebar {
+            display: none; /* Em um app real, teríamos um botão para mostrá-lo */
+        }
+        .main {
+            padding: 20px 15px;
+            width: auto;
+        }
+        .header h1 {
+            font-size: 22px;
+        }
+        .agenda-item {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .agenda-time {
+            width: auto;
+        }
+        .agenda-action {
+            width: 100%;
+        }
+        .agenda-action button {
+            width: 100%;
+            text-align: center;
+        }
+        .indicators-grid {
+            grid-template-columns: 1fr; /* Força os gráficos a empilharem */
+        }
+        .tabs {
+            overflow-x: auto; /* Permite rolar as abas horizontalmente */
+            flex-wrap: nowrap;
+        }
+    }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="sidebar-header">neurokids</div>
+    <nav class="sidebar-nav">
+        <button class="active" onclick="renderView('dashboard')"><i class="bi bi-house-door-fill"></i>Inicio</button>
+        <button onclick="renderView('pacientes')"><i class="bi bi-people-fill"></i>Pacientes</button>
+        <button onclick="renderView('indicadores')"><i class="bi bi-bar-chart-line-fill"></i>Indicadores</button>
+        <button onclick="renderView('equipe')"><i class="bi bi-person-badge-fill"></i>Equipe</button>
+        <button onclick="renderView('biblioteca')"><i class="bi bi-book-half"></i>Biblioteca</button>
+        <button onclick="renderView('auditoria')"><i class="bi bi-journal-check"></i>Auditoria</button>
+    </nav>
+    <div class="sidebar-footer">
+        <div><strong>Usuário:</strong> Dra. Ana Paula</div>
+        <div><strong>Perfil:</strong> Supervisora</div>
+    </div>
+</div>
+
+<div class="main" id="main-content">
+    </div>
+
+<script>
+    // --- BANCO DE DADOS SIMULADO (DB) ---
+      const pacientesDB=[{id:1,nome:"João Silva",idade:8,programa:"Intensivo",metodo:"ABA",coletaHoje:true,dadosCadastrais:{cpf:"123.456.789-10",endereco:"Rua das Flores, 123",responsaveis:[{nome:"Ana Silva",parentesco:"Mãe",telefone:"(75) 99999-1111",email:"ana.silva@email.com"},{nome:"Carlos Silva",parentesco:"Pai",telefone:"(75) 99999-2222",email:"carlos.silva@email.com"}]},anamnese:{queixa_principal:"Atraso na fala e dificuldade de interação social.",historico_desenvolvimento:"Andou com 18 meses. Primeiras palavras com 2 anos e meio.",historico_saude:"Histórico de otites de repetição."},plano:[{id:101,area:"Comunicação",habilidade:"Apontar para objetos desejados",status:"andamento"},{id:102,area:"Comunicação",habilidade:"Imitar sons de animais",status:"iniciar"},{id:103,area:"Social",habilidade:"Dar tchau ao se despedir",status:"masterizado"}],documentos:[{nome:"Avaliação Inicial.pdf",data:"15/03/2025",tamanho:"2.3 MB",tipo:"pdf"},{nome:"PEI_Assinado.docx",data:"16/03/2025",tamanho:"850 KB",tipo:"word"}]},{id:2,nome:"Maria Oliveira",idade:5,programa:"Regular",metodo:"Denver (ESDM)",coletaHoje:true,dadosCadastrais:{cpf:"234.567.890-21",endereco:"Avenida Principal, 456",responsaveis:[{nome:"Laura Oliveira",parentesco:"Mãe",telefone:"(75) 98888-3333",email:"laura.o@email.com"}]},anamnese:{queixa_principal:"Baixa tolerância à frustração e crises de choro intensas.",historico_desenvolvimento:"Desenvolvimento motor dentro do esperado.",historico_saude:"Saúde geral boa."},plano:[{id:201,area:"Motor",habilidade:"Recortar formas simples",status:"andamento"},{id:202,area:"Comunicação",habilidade:"Formar frases com 2 palavras",status:"andamento"}],documentos:[{nome:"Laudo Médico.pdf",data:"22/07/2025",tamanho:"4.5 MB",tipo:"pdf"}]},{id:3,nome:"Lucas Santos",idade:10,programa:"Intensivo",metodo:"ABA",coletaHoje:false,dadosCadastrais:{cpf:"345.678.901-32",endereco:"Travessa da Praça, 78",responsaveis:[{nome:"Roberto Santos",parentesco:"Pai",telefone:"(75) 98765-4321",email:"roberto.s@email.com"}]},anamnese:{queixa_principal:"Dificuldade em manter o foco em atividades acadêmicas.",historico_desenvolvimento:"Alfabetizado com 8 anos, com apoio escolar.",historico_saude:"Sem queixas relevantes."},plano:[{id:301,area:"Social",habilidade:"Iniciar uma conversa",status:"iniciar"},{id:302,area:"Acadêmico",habilidade:"Completar tarefas de 15 min.",status:"andamento"}],documentos:[]},{id:4,nome:"Sofia Costa",idade:6,programa:"Regular",metodo:"ABA/Denver",coletaHoje:false,dadosCadastrais:{cpf:"456.789.012-43",endereco:"Rua Larga, 901",responsaveis:[{nome:"Juliana Costa",parentesco:"Mãe",telefone:"(75) 99887-7665",email:"juliana.costa@email.com"}]},anamnese:{queixa_principal:"Seletividade alimentar e rigidez em rotinas.",historico_desenvolvimento:"Apresentou todos os marcos no tempo esperado.",historico_saude:"Alergia a lactose."},plano:[{id:401,area:"Acadêmico",habilidade:"Reconhecer letras",status:"andamento"}],documentos:[{nome:"Relatório Escolar.pdf",data:"10/08/2025",tamanho:"700 KB",tipo:"pdf"}]},{id:5,nome:"Pedro Almeida",idade:4,programa:"Intensivo",metodo:"Denver (ESDM)",coletaHoje:true,dadosCadastrais:{cpf:"567.890.123-54",endereco:"Alameda dos Pássaros, 22",responsaveis:[{nome:"Camila Almeida",parentesco:"Mãe",telefone:"(75) 98123-4567",email:"camila.a@email.com"}]},anamnese:{queixa_principal:"Pouco contato visual e ausência de fala funcional.",historico_desenvolvimento:"Diagnóstico recente, em início de intervenção.",historico_saude:"Sem comorbidades."},plano:[{id:501,area:"Comunicação",habilidade:"Contato visual por 3 segundos",status:"andamento"},{id:502,area:"Motor",habilidade:"Encaixar blocos",status:"andamento"}],documentos:[]}];
+    const equipeDB=[{id:1,nome:"Dra. Ana Paula",funcao:"Supervisora",email:"ana.paula@email.com"},{id:2,nome:"Carlos Andrade",funcao:"A.T.",email:"carlos.andrade@email.com"},{id:3,nome:"Beatriz Lima",funcao:"A.T.",email:"beatriz.lima@email.com"},{id:4,nome:"Fernanda Souza",funcao:"A.T.",email:"fernanda.souza@email.com"},{id:5,nome:"Ricardo Alves",funcao:"A.T.",email:"ricardo.alves@email.com"},{id:6,nome:"Mariana Costa",funcao:"A.T.",email:"mariana.costa@email.com"},{id:7,nome:"Dr. Felipe Matos",funcao:"Supervisor",email:"felipe.matos@email.com"}];
+    const agendaDB=[{hora:"09:00 - 09:50",paciente:"Maria Oliveira",pacienteId:2,terapeuta:"Beatriz Lima",status:"finalizada"},{hora:"10:00 - 10:50",paciente:"João Silva",pacienteId:1,terapeuta:"Carlos Andrade",status:"pendente"},{hora:"11:00 - 11:50",paciente:"Pedro Almeida",pacienteId:5,terapeuta:"Mariana Costa",status:"finalizada"},{hora:"13:00 - 13:50",paciente:"Sofia Costa",pacienteId:4,terapeuta:"Beatriz Lima",status:"pendente"},{hora:"14:00 - 14:50",paciente:"Lucas Santos",pacienteId:3,terapeuta:"Fernanda Souza",status:"agendada"},{hora:"15:00 - 15:50",paciente:"João Silva",pacienteId:1,terapeuta:"Carlos Andrade",status:"agendada"},{hora:"16:00 - 16:50",paciente:"Pedro Almeida",pacienteId:5,terapeuta:"Mariana Costa",status:"agendada"}];
+    const auditoriaDB=[{timestamp:"07/10/2025 13:15:45",usuario:"Dra. Ana Paula",acao:"VISUALIZOU RELATÓRIO",detalhe:"Relatório de progresso de João Silva."}, {timestamp:"07/10/2025 11:45:10",usuario:"Dra. Ana Paula",acao:"LOGIN",detalhe:"Login realizado com sucesso."},{timestamp:"07/10/2025 11:10:34",usuario:"Beatriz Lima",acao:"FINALIZOU SESSÃO",detalhe:"Sessão da paciente Maria Oliveira."},{timestamp:"07/10/2025 10:55:02",usuario:"Dra. Ana Paula",acao:"ATUALIZOU PLANO",detalhe:"Adicionou 2 novas habilidades para João Silva."},{timestamp:"07/10/2025 09:30:11",usuario:"Carlos Andrade",acao:"ADICIONOU NOTA",detalhe:"Nota na sessão do paciente Lucas Santos."},{timestamp:"07/10/2025 09:05:15",usuario:"Mariana Costa",acao:"FINALIZOU SESSÃO",detalhe:"Sessão do paciente Pedro Almeida."},{timestamp:"06/10/2025 18:01:00",usuario:"Dr. Felipe Matos",acao:"REVISOU ANAMNESE",detalhe:"Revisão da anamnese de Sofia Costa."}, {timestamp:"06/10/2025 17:22:56",usuario:"Admin",acao:"CRIOU USUÁRIO",detalhe:"Usuário Fernanda Souza (A.T.) criado."}];
+    // --- VARIÁVEIS GLOBAIS ---
+    let currentChart=null,terapeutaChart=null;
+    const mainContent=document.getElementById("main-content");
+
+    // --- FUNÇÕES DE RENDERIZAÇÃO DE TELAS (VIEWS) ---
+    function renderDashboard(){const coletasPendentes=agendaDB.filter(s=>"pendente"===s.status).length;mainContent.innerHTML=`<div class="header"><div><h1>Bom dia, Dra. Ana Paula!</h1><p>Aqui está o resumo da clínica para hoje, ${new Date().toLocaleDateString("pt-BR",{day:"numeric",month:"long"})}.</p></div></div><div class="kpi-grid"><div class="card kpi-card"><div class="icon icon-pacientes"><i class="bi bi-people-fill"></i></div><div class="info"><div class="number">${pacientesDB.length}</div><div class="label">Pacientes Ativos</div></div></div><div class="card kpi-card"><div class="icon icon-sessoes"><i class="bi bi-calendar-check"></i></div><div class="info"><div class="number">${agendaDB.length}</div><div class="label">Intervenções do Dia</div></div></div><div class="card kpi-card"><div class="icon icon-pendentes"><i class="bi bi-exclamation-triangle-fill"></i></div><div class="info"><div class="number">${coletasPendentes}</div><div class="label">Registros Pendentes</div></div></div><div class="card kpi-card"><div class="icon icon-masterizadas"><i class="bi bi-patch-check-fill"></i></div><div class="info"><div class="number">7</div><div class="label">Habilidades Masterizadas (Mês)</div></div></div></div><div class="card agenda-container"><div class="agenda-header">Agenda do Dia</div><div class="agenda-list">${agendaDB.map(sessao=>`<div class="agenda-item"><div class="agenda-time">${sessao.hora}</div><div class="agenda-details"><div class="paciente">${sessao.paciente}</div><div class="terapeuta">A.T.: ${sessao.terapeuta}</div></div><div class="agenda-status ${sessao.status}"><i class="bi bi-${"finalizada"===sessao.status?"check2-circle":"pendente"===sessao.status?"hourglass-split":"clock"}"></i> ${sessao.status.charAt(0).toUpperCase()+sessao.status.slice(1)}</div><div class="agenda-action"><button onclick="renderSessao(${sessao.pacienteId})">${"finalizada"===sessao.status?"Ver Dados":"Iniciar Coleta"}</button></div></div>`).join("")}</div></div>`}
+    function renderPacientes(){mainContent.innerHTML=`<div class="header"><h1>Pacientes</h1><button class="btn-primary"><i class="bi bi-plus-circle"></i> Novo Paciente</button></div><div class="card table-container"><table class="data-table pacientes-table"><thead><tr><th>Paciente</th><th>Idade</th><th>Programa de intervenção</th><th>Método de Intervenção</th><th>Coleta de Hoje</th></tr></thead><tbody>${pacientesDB.map(p=>`<tr onclick="renderPacienteDetalhe(${p.id})"><td><strong>${p.nome}</strong></td><td>${p.idade} anos</td><td>${p.nivelSuporte}</td><td>${p.metodo}</td><td><span class="status-tag ${p.coletaHoje?"realizada":"pendente"}"><i class="bi bi-${p.coletaHoje?"check-circle-fill":"hourglass-split"}"></i> ${p.coletaHoje?"Realizada":"Pendente"}</span></td></tr>`).join("")}</tbody></table></div>`}
+    function renderEquipe(){mainContent.innerHTML=`<div class="header"><h1>Equipe</h1><button class="btn-primary"><i class="bi bi-person-plus"></i> Novo Membro</button></div><div class="card table-container"><table class="data-table equipe-table"><thead><tr><th>Nome</th><th>Função</th><th>Email</th></tr></thead><tbody>${equipeDB.map(membro=>`<tr><td><strong>${membro.nome}</strong></td><td>${membro.funcao}</td><td>${membro.email}</td></tr>`).join("")}</tbody></table></div>`}
+    function renderIndicadores(){mainContent.innerHTML=`<div class="header"><h1>Painel de Indicadores</h1></div><div class="filters-bar"><div class="filter-group"><label for="filter-paciente">Paciente</label><select id="filter-paciente"><option value="todos">Todos os Pacientes</option>${pacientesDB.map(p=>`<option value="${p.id}">${p.nome}</option>`).join("")}</select></div><div class="filter-group"><label for="filter-terapeuta">Terapeuta (A.T.)</label><select id="filter-terapeuta"><option value="todos">Todos os Terapeutas</option>${equipeDB.map(t=>`<option value="${t.id}">${t.nome}</option>`).join("")}</select></div><div class="filter-group"><label for="filter-periodo">Período</label><select id="filter-periodo"><option>Últimos 30 dias</option><option>Este Mês</option><option>Últimos 90 dias</option></select></div></div><div class="kpi-grid"><div class="card kpi-card"><div class="icon icon-horas"><i class="bi bi-clock-history"></i></div><div class="info"><div class="number">128</div><div class="label">Horas de Intervenção (Mês)</div></div></div><div class="card kpi-card"><div class="icon icon-progresso"><i class="bi bi-graph-up-arrow"></i></div><div class="info"><div class="number">+15%</div><div class="label">Taxa de Progresso</div></div></div><div class="card kpi-card"><div class="icon icon-masterizadas"><i class="bi bi-patch-check-fill"></i></div><div class="info"><div class="number">7</div><div class="label">Habilidades Masterizadas (Mês)</div></div></div></div><div class="indicators-grid"><div class="card"><div class="chart-toggle"><button id="btn-line" class="active" onclick="createLineChart()">Progresso (Linhas)</button><button id="btn-pie" onclick="createPieChart()">Distribuição por Área (Pizza)</button></div><div class="chart-container"><canvas id="progressoChart"></canvas></div></div><div class="card"><h3 style="margin-top:0;">Horas Registradas por A.T. (Mês)</h3><div class="chart-container" style="height: 380px;"><canvas id="terapeutaChart"></canvas></div></div></div><div class="card table-container"><h3 style="margin-top:0;">Habilidades Masterizadas Recentemente</h3><table class="data-table"><thead><tr><th>Paciente</th><th>Habilidade</th><th>Área</th><th>Data</th></tr></thead><tbody><tr><td>João Silva</td><td>Dar tchau ao se despedir</td><td>Social</td><td>05/10/2025</td></tr><tr><td>Maria Oliveira</td><td>Identificar a cor azul</td><td>Cognitivo</td><td>03/10/2025</td></tr><tr><td>João Silva</td><td>Pedir por um item</td><td>Comunicação</td><td>28/09/2025</td></tr></tbody></table></div>`;createLineChart();createTerapeutaBarChart()}
+    function renderBiblioteca(){mainContent.innerHTML=`<div class="header"><h1>Biblioteca de Métodos</h1></div><div class="accordion-item"><div class="accordion-header">Análise do Comportamento Aplicada (ABA)</div><div class="accordion-content"><p>A Análise do Comportamento Aplicada (ABA) é uma abordagem da psicologia que se baseia nos princípios do comportamento para ensinar habilidades socialmente relevantes e reduzir comportamentos desafiadores. É a abordagem com o maior número de evidências científicas de eficácia no tratamento do TEA.</p><ul><li><strong>Foco em Habilidades:</strong> Ensino intensivo e estruturado de habilidades, divididas em pequenos passos.</li><li><strong>Reforço Positivo:</strong> Utilização de recompensas e reforçadores para aumentar a frequência de comportamentos desejados.</li><li><strong>Coleta de Dados:</strong> Registro e análise constante de dados para guiar as decisões clínicas e medir o progresso.</li></ul></div></div><div class="accordion-item"><div class="accordion-header">Modelo Denver de Intervenção Precoce (ESDM)</div><div class="accordion-content"><p>O Modelo Denver de Intervenção Precoce (Early Start Denver Model - ESDM) é uma abordagem naturalista e desenvolvimentista, focada em crianças pequenas (geralmente de 1 a 4 anos). A intervenção ocorre em um contexto de brincadeira e interações sociais, incorporando práticas da ABA.</p><ul><li><strong>Baseado na Brincadeira:</strong> As atividades de ensino são incorporadas em rotinas de brincadeira para aumentar o engajamento e a motivação da criança.</li><li><strong>Relação e Afeto:</strong> Enfatiza a construção de um relacionamento positivo entre a criança e o terapeuta/pais.</li><li><strong>Desenvolvimento Global:</strong> Trabalha múltiplas áreas do desenvolvimento (comunicação, social, motor, cognição) de forma integrada.</li></ul></div></div>`}
+    function renderAuditoria(){mainContent.innerHTML=`<div class="header"><h1>Registro de Auditoria</h1></div><div class="card table-container"><table class="data-table"><thead><tr><th>Data/Hora</th><th>Usuário</th><th>Ação</th><th>Detalhes</th></tr></thead><tbody>${auditoriaDB.map(log=>`<tr><td>${log.timestamp}</td><td><strong>${log.usuario}</strong></td><td>${log.acao}</td><td>${log.detalhe}</td></tr>`).join("")}</tbody></table></div>`}
+ function renderPacienteDetalhe(id) {
+        const paciente = pacientesDB.find(p => p.id === id);
+        mainContent.innerHTML = `
+            <div class="header">
+                <div class="paciente-header">
+                    <h1>${paciente.nome}</h1>
+                    <p style="color: var(--text-muted); margin-top: -5px;">${paciente.idade} anos | Programa ${paciente.programa}</p>
+                </div>
+                <button class="btn-primary" onclick="renderSessao(${id})"><i class="bi bi-play-circle"></i> Iniciar Coleta</button>
+            </div>
+            <div class="tabs">
+                <button id="tab-plano" class="tab-btn" onclick="changeTab('plano', ${id})">Plano Terapêutico</button>
+                <button id="tab-cadastrais" class="tab-btn" onclick="changeTab('cadastrais', ${id})">Dados Cadastrais</button>
+                <button id="tab-anamnese" class="tab-btn" onclick="changeTab('anamnese', ${id})">Anamnese</button>
+                <button id="tab-documentos" class="tab-btn" onclick="changeTab('documentos', ${id})">Documentos</button>
+                <button id="tab-historico" class="tab-btn" onclick="changeTab('historico', ${id})">Histórico</button>
+            </div>
+            <div id="tab-content-container" class="card tab-content">
+                </div>`;
+        changeTab('plano', id); // Exibe a primeira aba por padrão
+    }
+
+
+    // --- NOVO SISTEMA DE ABAS ---
+    function changeTab(tabName, pacienteId) {
+        const paciente = pacientesDB.find(p => p.id === pacienteId);
+        const contentContainer = document.getElementById('tab-content-container');
+        
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.getElementById(`tab-${tabName}`).classList.add('active');
+
+        switch (tabName) {
+            case 'plano':
+                contentContainer.innerHTML = `<ul>${paciente.plano.map(h => `<li><div><strong>${h.habilidade}</strong><br><small>${h.area}</small></div><span class="status ${h.status}">${h.status}</span></li>`).join('')}</ul>`;
+                break;
+            case 'cadastrais':
+                contentContainer.innerHTML = `
+                    <div class="info-group">
+                        <h3>Informações do Paciente</h3>
+                        <p><strong>CPF:</strong> ${paciente.dadosCadastrais.cpf}</p>
+                        <p><strong>Endereço:</strong> ${paciente.dadosCadastrais.endereco}</p>
+                    </div>
+                    <div class="info-group">
+                        <h3>Responsáveis</h3>
+                        <div class="info-grid">
+                        ${paciente.dadosCadastrais.responsaveis.map(r => `
+                            <div class="responsavel-card">
+                                <p><strong>${r.nome}</strong> (${r.parentesco})</p>
+                                <p><i class="bi bi-telephone-fill"></i> ${r.telefone}</p>
+                                <p><i class="bi bi-envelope-fill"></i> ${r.email}</p>
+                            </div>
+                        `).join('')}
+                        </div>
+                    </div>`;
+                break;
+            case 'anamnese':
+                 contentContainer.innerHTML = `
+                    <div class="anamnese-section">
+                        <h3>Queixa Principal</h3>
+                        <p>${paciente.anamnese.queixa_principal}</p>
+                    </div>
+                    <div class="anamnese-section">
+                        <h3>Histórico de Desenvolvimento</h3>
+                        <p>${paciente.anamnese.historico_desenvolvimento}</p>
+                    </div>
+                     <div class="anamnese-section">
+                        <h3>Histórico de Saúde</h3>
+                        <p>${paciente.anamnese.historico_saude}</p>
+                    </div>`;
+                break;
+            case 'documentos':
+                contentContainer.innerHTML = `
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead><tr><th>Nome do Arquivo</th><th>Data</th><th>Tamanho</th><th>Ações</th></tr></thead>
+                            <tbody>
+                                ${paciente.documentos && paciente.documentos.length > 0 ? paciente.documentos.map(doc => `
+                                <tr>
+                                    <td><div class="filename"><i class="bi bi-file-earmark-${doc.tipo === 'pdf' ? 'pdf' : 'word'}"></i> ${doc.nome}</div></td>
+                                    <td>${doc.data}</td>
+                                    <td>${doc.tamanho}</td>
+                                    <td class="doc-actions">
+                                        <button title="Visualizar" onclick="alert('Visualizando ${doc.nome}')"><i class="bi bi-eye"></i></button>
+                                        <button title="Baixar" onclick="alert('Baixando ${doc.nome}')"><i class="bi bi-download"></i></button>
+                                    </td>
+                                </tr>
+                                `).join('') : `<tr><td colspan="4" style="text-align:center; color: var(--text-muted);">Nenhum documento encontrado.</td></tr>`}
+                            </tbody>
+                        </table>
+                    </div>`;
+                break;
+            case 'historico':
+                contentContainer.innerHTML = `<p>Esta área exibirá um histórico detalhado de todas as sessões e coletas realizadas.</p>`;
+                break;
+        }
+    }
+    function renderSessao(id){const paciente=pacientesDB.find(p=>p.id===id);mainContent.innerHTML=`<div class="header"><h1>Sessão de Coleta: ${paciente.nome}</h1><button class="btn-primary" style="background-color: var(--secondary-color);"><i class="bi bi-check-circle"></i> Finalizar Sessão</button></div><div class="card session-card">${paciente.plano.filter(p=>"andamento"===p.status||"iniciar"===p.status).map(habilidade=>`<div class="accordion-item"><div class="accordion-header">${habilidade.habilidade}</div><div class="accordion-content">${[1,2,3,4].map(blocoNum=>`<div class="bloco-registro"><label>Bloco ${blocoNum} de 4 - Sucessos (de 5)</label><div class="success-buttons" id="bloco-${habilidade.id}-${blocoNum}">${[0,1,2,3,4,5].map(num=>`<button onclick="selectSuccess(this, ${num},'resultado-${habilidade.id}-${blocoNum}')">${num}</button>`).join('')}</div><div class="bloco-resultado" id="resultado-${habilidade.id}-${blocoNum}"></div></div>`).join('')}</div></div>`).join('')}</div>`}
+
+    // --- FUNÇÕES DE GRÁFICOS E AUXILIARES ---
+    function createLineChart(){if(currentChart)currentChart.destroy();document.getElementById("btn-line")?.classList.add("active");document.getElementById("btn-pie")?.classList.remove("active");const t=document.getElementById("progressoChart").getContext("2d");currentChart=new Chart(t,{type:"line",data:{labels:["Semana 1","Semana 2","Semana 3","Semana 4","Semana 5","Semana 6"],datasets:[{label:"% de Habilidades Masterizadas",data:[10,15,25,40,55,70],borderColor:"rgba(74, 144, 226, 1)",backgroundColor:"rgba(74, 144, 226, 0.2)",fill:!0,tension:.3}]},options:{responsive:!0,maintainAspectRatio:!1,scales:{y:{beginAtZero:!0,max:100}}}})}
+    function createPieChart(){if(currentChart)currentChart.destroy();document.getElementById("btn-pie")?.classList.add("active");document.getElementById("btn-line")?.classList.remove("active");const t={};pacientesDB.forEach(e=>{e.plano.forEach(a=>{t[a.area]=(t[a.area]||0)+1})});const e=Object.keys(t),a=Object.values(t),r=document.getElementById("progressoChart").getContext("2d");currentChart=new Chart(r,{type:"pie",data:{labels:e,datasets:[{label:"Nº de Habilidades",data:a,backgroundColor:["#4A90E2","#50E3C2","#F5A623","#BD10E0","#9013FE"],hoverOffset:4}]},options:{responsive:!0,maintainAspectRatio:!1}})}
+    function createTerapeutaBarChart(){if(terapeutaChart)terapeutaChart.destroy();const t=document.getElementById("terapeutaChart").getContext("2d");terapeutaChart=new Chart(t,{type:"bar",data:{labels:["Carlos Andrade","Beatriz Lima","Fernanda Souza"],datasets:[{label:"Horas Registradas",data:[45,60,38],backgroundColor:["rgba(74, 144, 226, 0.7)","rgba(80, 227, 194, 0.7)","rgba(189, 16, 224, 0.7)"],borderColor:["#4A90E2","#50E3C2","#BD10E0"],borderWidth:1}]},options:{responsive:!0,maintainAspectRatio:!1,indexAxis:"y",plugins:{legend:{display:!1}}}})}
+    function selectSuccess(t,e,a){const r=t.parentNode;r.querySelectorAll("button").forEach(t=>t.classList.remove("selected"));t.classList.add("selected");const n=document.getElementById(a);4<=e?n.innerHTML='Resultado: <span class="resultado-positivo">Positivo</span>':2<=e?n.innerHTML='Resultado: <span class="resultado-meio">Mais ou Menos</span>':n.innerHTML='Resultado: <span class="resultado-negativo">Negativo</span>'}
+
+    // --- ROTEADOR DE VIEWS ---
+    const views={dashboard:renderDashboard,pacientes:renderPacientes,indicadores:renderIndicadores,equipe:renderEquipe,biblioteca:renderBiblioteca,auditoria:renderAuditoria};
+    function renderView(t){views[t]();document.querySelectorAll(".sidebar-nav button").forEach(t=>t.classList.remove("active"));document.querySelector(`.sidebar-nav button[onclick="renderView('${t}')"]`).classList.add("active")}
+    
+    // --- CARGA INICIAL ---
+    window.onload=()=>renderView("dashboard");
+</script>
+
+</body>
+</html>
